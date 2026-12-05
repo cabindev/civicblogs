@@ -1,9 +1,13 @@
 from django.urls import path
 from . import api_views
+from .import_api import import_facebook
 
 app_name = 'api'
 
 urlpatterns = [
+    # Hermes สั่งนำเข้าโพสต์ใหม่จากเพจ (ปิดอยู่จนกว่าจะตั้ง IMPORT_API_KEY)
+    path('import/facebook/', import_facebook, name='import-facebook'),
+
     # Categories
     path('categories/', api_views.CategoryListView.as_view(), name='category-list'),
     path('categories/<slug:slug>/', api_views.CategoryDetailView.as_view(), name='category-detail'),

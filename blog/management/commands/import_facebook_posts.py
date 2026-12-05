@@ -14,8 +14,10 @@
   - รูปหน้าปก : โหลดจาก full_picture (วิดีโอจะได้ thumbnail)
 
 credential อ่านตามลำดับ
-  1. env FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN
+  1. env FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN (บน App Service ตั้งไว้ใน App Settings)
   2. ถ้าไม่มี ดึงจาก Azure Bot channel ผ่าน az CLI (สะดวกตอนรันในเครื่อง)
+
+สั่งจากภายนอกได้ทาง POST /api/v1/import/facebook/ (blog/import_api.py) — Hermes ใช้ทางนี้
 """
 
 import html
@@ -46,6 +48,8 @@ TITLE_MAX = 60
 # คำสำคัญ -> ชื่อ Category ที่มีอยู่ในระบบ
 # ตั้งตามชื่อพื้นที่/ประเด็นของแต่ละโปรเจค CivicSpace
 CATEGORY_KEYWORDS = {
+    # คลิป/โพสต์ชุด #sober สื่อสารกับวัยรุ่น — ทีมจัดเข้าหมวด sober เองทุกโพสต์ (ธ.ค. 2026)
+    "sober": ["sober", "Sober", "SOBER"],
     "กระทงสาย": ["กระทงสาย", "จังหวัดตาก", "เมืองตาก"],
     "งานช้าง": ["ช้าง", "สุรินทร์"],
     "เด็กน่านโตที่นี่ได้ไหม": ["น่าน"],
@@ -199,9 +203,11 @@ class Command(BaseCommand):
         p.add_argument("--dry-run", action="store_true", help="แสดงผลอย่างเดียว ไม่เขียนฐานข้อมูล")
 
     def handle(self, *a, **o):
-        page_id, token = credentials_from_azure()
-        page_id = os.environ.get("FACEBOOK_PAGE_ID") or page_id
-        token = os.environ.get("FACEBOOK_PAGE_TOKEN") or token
+        page_id = os.environ.get("FACEBOOK_PAGE_ID")
+        token = os.environ.get("FACEBOOK_PAGE_TOKEN")
+        if not (page_id and token):        # บนเซิร์ฟเวอร์ใช้ env เสมอ — az ใช้ได้แค่ในเครื่อง dev
+            az_page, az_token = credentials_from_azure()
+            page_id, token = page_id or az_page, token or az_token
         if not page_id or not token:
             raise CommandError("ไม่พบ credential — ตั้ง FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN "
                                "หรือ az login ให้เข้าถึง Azure Bot channel")
