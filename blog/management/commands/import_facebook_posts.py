@@ -273,7 +273,10 @@ class Command(BaseCommand):
             if not title:
                 empty += 1
                 continue
-            if Post.objects.filter(source_id=fbid).exists():
+            # วิดีโอเก็บใน Video ไม่ใช่ Post — ต้องเช็คทั้งสองตาราง ไม่งั้นวิดีโอที่นำเข้าแล้ว
+            # ถูกพิมพ์ "+" และนับเป็นของใหม่ทุกรอบ (Hermes ใช้บรรทัด "+" ตัดสินว่ามีงานใหม่)
+            if (Post.objects.filter(source_id=fbid).exists()
+                    or Video.objects.filter(source_id=fbid).exists()):
                 skipped += 1
                 continue
 
@@ -329,9 +332,6 @@ class Command(BaseCommand):
                 continue
 
             if is_video:
-                if Video.objects.filter(source_id=fbid).exists():
-                    skipped += 1
-                    continue
                 with transaction.atomic():
                     vid = Video.objects.create(
                         title=title[:200],
@@ -356,7 +356,6 @@ class Command(BaseCommand):
                         except Exception as e:
                             self.stdout.write(self.style.WARNING(
                                 "      โหลดรูปไม่สำเร็จ: %s" % str(e)[:80]))
-                created += 1
                 continue
 
             with transaction.atomic():
